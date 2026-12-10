@@ -24,8 +24,259 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /listings:
+    get:
+      operationId: listMeals
+      tags: [iftar]
+      responses:
+        "200":
+          description: Published pickup locations that are still open, including sold-out listings
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Meal" } }
+  /impact:
+    get:
+      operationId: getImpact
+      tags: [iftar]
+      responses:
+        "200":
+          description: Current impact from all listings and reservations
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Impact" }
+  /reservations:
+    get:
+      operationId: listMyReservations
+      tags: [iftar]
+      responses:
+        "200":
+          description: Reservations for this browser
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Reservation" } }
+    post:
+      operationId: reserveMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReservationInput" }
+      responses:
+        "201":
+          description: One meal reserved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /reservations/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: cancelReservation
+      tags: [iftar]
+      responses:
+        "200":
+          description: Reservation cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /demo/providers:
+    get:
+      operationId: listDemoProviders
+      tags: [iftar]
+      responses:
+        "200":
+          description: Fictional demo providers available to switch between
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Provider" } }
+  /demo/providers/{providerId}:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    get:
+      operationId: getProviderDashboard
+      tags: [iftar]
+      responses:
+        "200":
+          description: One fictional provider's listings and reservation statuses
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderDashboard" }
+  /demo/providers/{providerId}/listings:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    post:
+      operationId: createMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MealInput" }
+      responses:
+        "201":
+          description: Demo listing created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Meal" }
+  /demo/providers/{providerId}/listings/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: updateMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MealInput" }
+      responses:
+        "200":
+          description: Demo listing updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Meal" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /demo/providers/{providerId}/verify:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    post:
+      operationId: verifyPickup
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PickupInput" }
+      responses:
+        "200":
+          description: Code valid, awaiting explicit confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderReservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /demo/providers/{providerId}/collect:
+    parameters:
+      - $ref: "#/components/parameters/ProviderId"
+    post:
+      operationId: collectMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PickupInput" }
+      responses:
+        "200":
+          description: Pickup confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderReservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
 components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ProviderId:
+      name: providerId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Conflict:
+      description: The action cannot be completed in the current state
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AppError" }
   schemas:
+    AppError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    Provider:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    MealInput:
+      type: object
+      required: [organisation, title, address, area, description, quantity, deadline, published]
+      properties:
+        organisation: { type: string, minLength: 2, maxLength: 100 }
+        title: { type: string, minLength: 2, maxLength: 100 }
+        address: { type: string, minLength: 3, maxLength: 180 }
+        area: { type: string, minLength: 2, maxLength: 80 }
+        description: { type: string, minLength: 3, maxLength: 500 }
+        quantity: { type: integer, minimum: 1, maximum: 10000 }
+        deadline: { type: string, format: date-time }
+        published: { type: boolean }
+        latitude: { type: [number, "null"], minimum: -90, maximum: 90 }
+        longitude: { type: [number, "null"], minimum: -180, maximum: 180 }
+    Meal:
+      allOf:
+        - $ref: "#/components/schemas/MealInput"
+        - type: object
+          required: [id, providerId, available, demo]
+          properties:
+            id: { type: string, format: uuid }
+            providerId: { type: string, format: uuid }
+            available: { type: integer, minimum: 0 }
+            demo: { type: boolean }
+    ReservationInput:
+      type: object
+      required: [listingId]
+      properties:
+        listingId: { type: string, format: uuid }
+    PickupInput:
+      type: object
+      required: [code, listingId]
+      properties:
+        code: { type: string, pattern: "^[0-9]{6}$" }
+        listingId: { type: string, format: uuid }
+    ProviderReservation:
+      type: object
+      required: [id, listingId, title, status, createdAt, deadline]
+      properties:
+        id: { type: string, format: uuid }
+        listingId: { type: string, format: uuid }
+        title: { type: string }
+        status: { type: string, enum: [RESERVED, COLLECTED, CANCELLED, EXPIRED] }
+        createdAt: { type: string, format: date-time }
+        deadline: { type: string, format: date-time }
+    Reservation:
+      allOf:
+        - $ref: "#/components/schemas/ProviderReservation"
+        - type: object
+          required: [code, organisation, address, demo]
+          properties:
+            code: { type: string, pattern: "^[0-9]{6}$" }
+            organisation: { type: string }
+            address: { type: string }
+            demo: { type: boolean }
+    ProviderDashboard:
+      type: object
+      required: [provider, listings, reservations]
+      properties:
+        provider: { $ref: "#/components/schemas/Provider" }
+        listings: { type: array, items: { $ref: "#/components/schemas/Meal" } }
+        reservations: { type: array, items: { $ref: "#/components/schemas/ProviderReservation" } }
+    Impact:
+      type: object
+      required: [published, reserved, collected, available, activePoints]
+      properties:
+        published: { type: integer }
+        reserved: { type: integer }
+        collected: { type: integer }
+        available: { type: integer }
+        activePoints: { type: integer }
     HealthStatus:
       type: object
       properties:

@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Raah-e-Iftar"
+description = "Find, reserve, and collect free Iftar meals. A Ramadan meal finder with an Islamabad demo and a provider pickup dashboard."
+version = "1.0.0"
+id = "artifacts/raah-e-iftar"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23233
+
+[services.development]
+run = "pnpm --filter @workspace/raah-e-iftar run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/raah-e-iftar", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/raah-e-iftar/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23233"
+BASE_PATH = "/"
