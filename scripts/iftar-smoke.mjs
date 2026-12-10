@@ -1,19 +1,38 @@
-// Run only against the development preview and its database: node scripts/iftar-smoke.mjs
+// Run only against the development preview and its database. See replit.md.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 
+const args = process.argv.slice(2);
+assert(args.length === 0 || (args.length === 1 && args[0] === "--browser"), "Usage: node scripts/iftar-smoke.mjs [--browser]");
+const origin = new URL(process.env.IFTAR_SMOKE_ORIGIN ?? "http://localhost");
+assert(
+  ["http:", "https:"].includes(origin.protocol) &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(origin.hostname) &&
+    origin.href === `${origin.origin}/`,
+  "IFTAR_SMOKE_ORIGIN must be a loopback origin for the development app.",
+);
+assert(process.env.DATABASE_URL, "Set DATABASE_URL to the database used by the development API.");
+
 const require = createRequire(new URL("../lib/db/package.json", import.meta.url));
 const { Pool } = require("pg");
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-const base = "http://localhost/api";
-const fixtureIds = [];
+const pool = new Pool({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000 });
+const base = `${origin.origin}/api`;
+const runId = randomUUID();
+const providers = [
+  { id: randomUUID(), name: `Smoke desk ${runId}` },
+  { id: randomUUID(), name: `Smoke alternate ${runId}` },
+];
+const providerIds = providers.map((p) => p.id);
+let fixturesCreated = false;
 
 function browser() {
   let cookie;
   return async (path, method = "GET", data) => {
     const response = await fetch(`${base}${path}`, {
       method,
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
       headers: {
         ...(cookie ? { Cookie: cookie } : {}),
         ...(data ? { "Content-Type": "application/json" } : {}),
@@ -35,20 +54,26 @@ function expect(result, status) {
 try {
   expect(await a("/demo/listings"), 200);
   expect(await b("/demo/listings"), 200);
-  const [provider, otherProvider] = expect(await a("/demo/providers"), 200);
+  const [provider, otherProvider] = providers;
+  await pool.query(
+    "INSERT INTO iftar_providers (id, name, demo) VALUES ($1, $2, true), ($3, $4, true)",
+    [provider.id, provider.name, otherProvider.id, otherProvider.name],
+  );
+  fixturesCreated = true;
+  const visibleProviders = expect(await a("/demo/providers"), 200);
+  for (const fixtureProvider of providers) {
+    assert(visibleProviders.some((p) => p.id === fixtureProvider.id),
+      "The API cannot see its fixture provider. Check that DATABASE_URL matches the development API database.");
+  }
   const id = provider.id;
   const path = `/demo/providers/${id}`;
   const fixture = {
-    organisation: provider.name, title: `Automated test ${randomUUID()}`,
+    organisation: provider.name, title: `Automated API test ${runId}`,
     description: "Temporary test Iftar meal.", address: "Temporary demo address, Islamabad", area: "Test area",
     quantity: 1, deadline: new Date(Date.now() + 3_600_000).toISOString(), published: false,
     latitude: null, longitude: null,
   };
-  async function createDraft(input) {
-    const meal = expect(await a(`${path}/listings`, "POST", input), 201);
-    fixtureIds.push(meal.id);
-    return meal;
-  }
+  const createDraft = async (input) => expect(await a(`${path}/listings`, "POST", input), 201);
 
   const meal = await createDraft(fixture);
   const otherListing = await createDraft({ ...fixture, title: `${fixture.title} (other)` });
@@ -117,20 +142,37 @@ try {
   assert.equal(await availability(), 0);
   assert.deepEqual(expect(await a("/impact"), 200), impactBefore);
   console.log("Passed: draft and publish, live authorization, demo isolation from discovery and impact, last-meal race, browser isolation, idempotent cancellation, expiry, provider/point scope, verification, and concurrent pickup.");
-} finally {
-  if (fixtureIds.length) {
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      await client.query("DELETE FROM iftar_reservations WHERE listing_id = ANY($1::uuid[])", [fixtureIds]);
-      await client.query("DELETE FROM iftar_listings WHERE id = ANY($1::uuid[])", [fixtureIds]);
-      await client.query("COMMIT");
-    } catch (error) {
-      await client.query("ROLLBACK");
-      throw error;
-    } finally {
-      client.release();
-    }
+
+  if (args.includes("--browser")) {
+    const { checkPickupInBrowser } = await import("./iftar-browser-smoke.mjs");
+    await checkPickupInBrowser({
+      origin: origin.origin,
+      // This provider has no listings left behind by the API scenarios.
+      provider: otherProvider,
+      title: `Automated browser test ${runId}`,
+      readImpact: async () => expect(await a("/impact"), 200),
+    });
   }
-  await pool.end();
+} finally {
+  try {
+    if (fixturesCreated) {
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await client.query(`DELETE FROM iftar_reservations WHERE listing_id IN (
+          SELECT id FROM iftar_listings WHERE provider_id = ANY($1::uuid[])
+        )`, [providerIds]);
+        await client.query("DELETE FROM iftar_listings WHERE provider_id = ANY($1::uuid[])", [providerIds]);
+        await client.query("DELETE FROM iftar_providers WHERE demo AND id = ANY($1::uuid[])", [providerIds]);
+        await client.query("COMMIT");
+      } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+      } finally {
+        client.release();
+      }
+    }
+  } finally {
+    await pool.end();
+  }
 }

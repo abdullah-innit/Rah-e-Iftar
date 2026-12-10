@@ -7,7 +7,10 @@ A tool for finding, reserving, and collecting free Iftar meals. Live distributio
 - Start the managed **API Server** and **Raah-e-Iftar web** workflows.
 - Use `pnpm --filter @workspace/db run push` to apply schema changes to the development database, then restart the API server.
 - Use `pnpm --filter @workspace/api-spec run codegen` after changing the OpenAPI contract.
-- Use `pnpm run typecheck` for static checks and `node scripts/iftar-smoke.mjs` for the development API workflow and concurrency checks. The smoke test creates and removes its own demo listings.
+- Use `pnpm run typecheck` for static checks and `node scripts/iftar-smoke.mjs` for the development API workflow and concurrency checks.
+- Before a release, run `pnpm --filter @workspace/scripts run iftar-smoke:browser` (or `node scripts/iftar-smoke.mjs --browser`). It runs the API checks, then uses separate desktop-provider and mobile-seeker Chromium sessions to publish, search, reserve, reload the exact code, verify and confirm pickup, and check that live impact counters do not change.
+- Install the browser once with `pnpm --filter @workspace/scripts exec playwright install chromium`, or set `IFTAR_SMOKE_CHROMIUM` to an existing Chromium executable (for example, `IFTAR_SMOKE_CHROMIUM="$(command -v chromium)"` in the Replit shell).
+- Run against development only, with both workflows running and `DATABASE_URL` pointing to the API's database. The default origin is `http://localhost`; `IFTAR_SMOKE_ORIGIN` accepts another loopback origin for an isolated local stack. Use a quiet development database or disposable database so unrelated live pickups or expiries cannot change the impact baseline. Both modes create unique fictional providers and remove only their own fixtures, including listings and reservations, even if an assertion fails. They never edit the seeded demo providers.
 
 ## Project map
 
