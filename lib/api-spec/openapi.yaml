@@ -30,7 +30,7 @@ paths:
       tags: [iftar]
       responses:
         "200":
-          description: Published pickup locations that are still open, including sold-out listings
+          description: Published real pickup locations that are still open, including sold-out listings
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/Meal" } }
@@ -40,7 +40,7 @@ paths:
       tags: [iftar]
       responses:
         "200":
-          description: Current impact from all listings and reservations
+          description: Current impact from real distributions only
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Impact" }
@@ -50,7 +50,7 @@ paths:
       tags: [iftar]
       responses:
         "200":
-          description: Reservations for this browser
+          description: Real reservations for this browser
           content:
             application/json:
               schema: { type: array, items: { $ref: "#/components/schemas/Reservation" } }
@@ -74,6 +74,54 @@ paths:
       - $ref: "#/components/parameters/Id"
     post:
       operationId: cancelReservation
+      tags: [iftar]
+      responses:
+        "200":
+          description: Reservation cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /demo/listings:
+    get:
+      operationId: listDemoMeals
+      tags: [iftar]
+      responses:
+        "200":
+          description: Published pickup locations that are still open, including sold-out listings
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Meal" } }
+  /demo/reservations:
+    get:
+      operationId: listMyDemoReservations
+      tags: [iftar]
+      responses:
+        "200":
+          description: Reservations for this browser
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Reservation" } }
+    post:
+      operationId: reserveDemoMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReservationInput" }
+      responses:
+        "201":
+          description: One meal reserved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Reservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /demo/reservations/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      operationId: cancelDemoReservation
       tags: [iftar]
       responses:
         "200":
@@ -176,6 +224,118 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ProviderReservation" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /provider/access:
+    get:
+      operationId: getProviderAccess
+      tags: [iftar]
+      responses:
+        "200":
+          description: Current signed-in account's provider application status
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderAccess" }
+        "401": { $ref: "#/components/responses/SignInRequired" }
+    post:
+      operationId: applyForProviderAccess
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProviderApplicationInput" }
+      responses:
+        "201":
+          description: Application submitted for operator review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderAccess" }
+        "401": { $ref: "#/components/responses/SignInRequired" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /provider:
+    get:
+      operationId: getLiveProviderDashboard
+      tags: [iftar]
+      responses:
+        "401": { $ref: "#/components/responses/SignInRequired" }
+        "403": { $ref: "#/components/responses/ProviderApprovalRequired" }
+        "200":
+          description: The assigned approved provider's listings and reservation statuses
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderDashboard" }
+  /provider/listings:
+    post:
+      operationId: createLiveMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MealInput" }
+      responses:
+        "401": { $ref: "#/components/responses/SignInRequired" }
+        "403": { $ref: "#/components/responses/ProviderApprovalRequired" }
+        "201":
+          description: Live listing created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Meal" }
+  /provider/listings/{id}:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    put:
+      operationId: updateLiveMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MealInput" }
+      responses:
+        "401": { $ref: "#/components/responses/SignInRequired" }
+        "403": { $ref: "#/components/responses/ProviderApprovalRequired" }
+        "200":
+          description: Live listing updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Meal" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /provider/verify:
+    post:
+      operationId: verifyLivePickup
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PickupInput" }
+      responses:
+        "401": { $ref: "#/components/responses/SignInRequired" }
+        "403": { $ref: "#/components/responses/ProviderApprovalRequired" }
+        "200":
+          description: Code valid, awaiting explicit confirmation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderReservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /provider/collect:
+    post:
+      operationId: collectLiveMeal
+      tags: [iftar]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PickupInput" }
+      responses:
+        "401": { $ref: "#/components/responses/SignInRequired" }
+        "403": { $ref: "#/components/responses/ProviderApprovalRequired" }
+        "200":
+          description: Pickup confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderReservation" }
+        "409": { $ref: "#/components/responses/Conflict" }
 components:
   parameters:
     Id:
@@ -189,6 +349,16 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    SignInRequired:
+      description: Provider sign-in required
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AppError" }
+    ProviderApprovalRequired:
+      description: Approved provider membership required
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/AppError" }
     Conflict:
       description: The action cannot be completed in the current state
       content:
@@ -206,6 +376,21 @@ components:
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
+    ProviderApplicationInput:
+      type: object
+      required: [organisation, details]
+      properties:
+        organisation: { type: string, minLength: 2, maxLength: 100 }
+        details: { type: string, minLength: 10, maxLength: 1000 }
+    ProviderAccess:
+      type: object
+      required: [status, provider]
+      properties:
+        status: { type: string, enum: [NOT_APPLIED, PENDING, APPROVED, REJECTED] }
+        provider:
+          anyOf:
+            - $ref: "#/components/schemas/Provider"
+            - type: "null"
     MealInput:
       type: object
       required: [organisation, title, address, area, description, quantity, deadline, published]

@@ -137,6 +137,117 @@ export const CancelReservationResponse = zod.object({
 }))
 
 
+export const listDemoMealsResponseOneOrganisationMin = 2;
+export const listDemoMealsResponseOneOrganisationMax = 100;
+
+export const listDemoMealsResponseOneTitleMin = 2;
+export const listDemoMealsResponseOneTitleMax = 100;
+
+export const listDemoMealsResponseOneAddressMin = 3;
+export const listDemoMealsResponseOneAddressMax = 180;
+
+export const listDemoMealsResponseOneAreaMin = 2;
+export const listDemoMealsResponseOneAreaMax = 80;
+
+export const listDemoMealsResponseOneDescriptionMin = 3;
+export const listDemoMealsResponseOneDescriptionMax = 500;
+
+export const listDemoMealsResponseOneQuantityMin = 1;
+export const listDemoMealsResponseOneQuantityMax = 10000;
+
+export const listDemoMealsResponseOneLatitudeMin = -90;
+export const listDemoMealsResponseOneLatitudeMax = 90;
+
+export const listDemoMealsResponseOneLongitudeMin = -180;
+export const listDemoMealsResponseOneLongitudeMax = 180;
+
+export const listDemoMealsResponseTwoAvailableMin = 0;
+
+
+
+export const ListDemoMealsResponseItem = zod.object({
+  "organisation": zod.string().min(listDemoMealsResponseOneOrganisationMin).max(listDemoMealsResponseOneOrganisationMax),
+  "title": zod.string().min(listDemoMealsResponseOneTitleMin).max(listDemoMealsResponseOneTitleMax),
+  "address": zod.string().min(listDemoMealsResponseOneAddressMin).max(listDemoMealsResponseOneAddressMax),
+  "area": zod.string().min(listDemoMealsResponseOneAreaMin).max(listDemoMealsResponseOneAreaMax),
+  "description": zod.string().min(listDemoMealsResponseOneDescriptionMin).max(listDemoMealsResponseOneDescriptionMax),
+  "quantity": zod.int().min(listDemoMealsResponseOneQuantityMin).max(listDemoMealsResponseOneQuantityMax),
+  "deadline": zod.coerce.date(),
+  "published": zod.boolean(),
+  "latitude": zod.number().min(listDemoMealsResponseOneLatitudeMin).max(listDemoMealsResponseOneLatitudeMax).nullish(),
+  "longitude": zod.number().min(listDemoMealsResponseOneLongitudeMin).max(listDemoMealsResponseOneLongitudeMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "providerId": zod.uuid(),
+  "available": zod.int().min(listDemoMealsResponseTwoAvailableMin),
+  "demo": zod.boolean()
+}))
+export const ListDemoMealsResponse = zod.array(ListDemoMealsResponseItem)
+
+
+export const listMyDemoReservationsResponseTwoCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const ListMyDemoReservationsResponseItem = zod.object({
+  "id": zod.uuid(),
+  "listingId": zod.uuid(),
+  "title": zod.string(),
+  "status": zod.enum(['RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED']),
+  "createdAt": zod.coerce.date(),
+  "deadline": zod.coerce.date()
+}).and(zod.object({
+  "code": zod.string().regex(listMyDemoReservationsResponseTwoCodeRegExp),
+  "organisation": zod.string(),
+  "address": zod.string(),
+  "demo": zod.boolean()
+}))
+export const ListMyDemoReservationsResponse = zod.array(ListMyDemoReservationsResponseItem)
+
+
+export const ReserveDemoMealBody = zod.object({
+  "listingId": zod.uuid()
+})
+
+export const reserveDemoMealResponseTwoCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const ReserveDemoMealResponse = zod.object({
+  "id": zod.uuid(),
+  "listingId": zod.uuid(),
+  "title": zod.string(),
+  "status": zod.enum(['RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED']),
+  "createdAt": zod.coerce.date(),
+  "deadline": zod.coerce.date()
+}).and(zod.object({
+  "code": zod.string().regex(reserveDemoMealResponseTwoCodeRegExp),
+  "organisation": zod.string(),
+  "address": zod.string(),
+  "demo": zod.boolean()
+}))
+
+
+export const CancelDemoReservationParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const cancelDemoReservationResponseTwoCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const CancelDemoReservationResponse = zod.object({
+  "id": zod.uuid(),
+  "listingId": zod.uuid(),
+  "title": zod.string(),
+  "status": zod.enum(['RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED']),
+  "createdAt": zod.coerce.date(),
+  "deadline": zod.coerce.date()
+}).and(zod.object({
+  "code": zod.string().regex(cancelDemoReservationResponseTwoCodeRegExp),
+  "organisation": zod.string(),
+  "address": zod.string(),
+  "demo": zod.boolean()
+}))
+
+
 export const ListDemoProvidersResponseItem = zod.object({
   "id": zod.uuid(),
   "name": zod.string()
@@ -425,6 +536,310 @@ export const CollectMealBody = zod.object({
 })
 
 export const CollectMealResponse = zod.object({
+  "id": zod.uuid(),
+  "listingId": zod.uuid(),
+  "title": zod.string(),
+  "status": zod.enum(['RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED']),
+  "createdAt": zod.coerce.date(),
+  "deadline": zod.coerce.date()
+})
+
+
+export const GetProviderAccessResponse = zod.object({
+  "status": zod.enum(['NOT_APPLIED', 'PENDING', 'APPROVED', 'REJECTED']),
+  "provider": zod.union([zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}),zod.null()])
+})
+
+
+export const applyForProviderAccessBodyOrganisationMin = 2;
+export const applyForProviderAccessBodyOrganisationMax = 100;
+
+export const applyForProviderAccessBodyDetailsMin = 10;
+export const applyForProviderAccessBodyDetailsMax = 1000;
+
+
+
+export const ApplyForProviderAccessBody = zod.object({
+  "organisation": zod.string().min(applyForProviderAccessBodyOrganisationMin).max(applyForProviderAccessBodyOrganisationMax),
+  "details": zod.string().min(applyForProviderAccessBodyDetailsMin).max(applyForProviderAccessBodyDetailsMax)
+})
+
+export const ApplyForProviderAccessResponse = zod.object({
+  "status": zod.enum(['NOT_APPLIED', 'PENDING', 'APPROVED', 'REJECTED']),
+  "provider": zod.union([zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}),zod.null()])
+})
+
+
+export const getLiveProviderDashboardResponseListingsItemOneOrganisationMin = 2;
+export const getLiveProviderDashboardResponseListingsItemOneOrganisationMax = 100;
+
+export const getLiveProviderDashboardResponseListingsItemOneTitleMin = 2;
+export const getLiveProviderDashboardResponseListingsItemOneTitleMax = 100;
+
+export const getLiveProviderDashboardResponseListingsItemOneAddressMin = 3;
+export const getLiveProviderDashboardResponseListingsItemOneAddressMax = 180;
+
+export const getLiveProviderDashboardResponseListingsItemOneAreaMin = 2;
+export const getLiveProviderDashboardResponseListingsItemOneAreaMax = 80;
+
+export const getLiveProviderDashboardResponseListingsItemOneDescriptionMin = 3;
+export const getLiveProviderDashboardResponseListingsItemOneDescriptionMax = 500;
+
+export const getLiveProviderDashboardResponseListingsItemOneQuantityMin = 1;
+export const getLiveProviderDashboardResponseListingsItemOneQuantityMax = 10000;
+
+export const getLiveProviderDashboardResponseListingsItemOneLatitudeMin = -90;
+export const getLiveProviderDashboardResponseListingsItemOneLatitudeMax = 90;
+
+export const getLiveProviderDashboardResponseListingsItemOneLongitudeMin = -180;
+export const getLiveProviderDashboardResponseListingsItemOneLongitudeMax = 180;
+
+export const getLiveProviderDashboardResponseListingsItemTwoAvailableMin = 0;
+
+
+
+export const GetLiveProviderDashboardResponse = zod.object({
+  "provider": zod.object({
+  "id": zod.uuid(),
+  "name": zod.string()
+}),
+  "listings": zod.array(zod.object({
+  "organisation": zod.string().min(getLiveProviderDashboardResponseListingsItemOneOrganisationMin).max(getLiveProviderDashboardResponseListingsItemOneOrganisationMax),
+  "title": zod.string().min(getLiveProviderDashboardResponseListingsItemOneTitleMin).max(getLiveProviderDashboardResponseListingsItemOneTitleMax),
+  "address": zod.string().min(getLiveProviderDashboardResponseListingsItemOneAddressMin).max(getLiveProviderDashboardResponseListingsItemOneAddressMax),
+  "area": zod.string().min(getLiveProviderDashboardResponseListingsItemOneAreaMin).max(getLiveProviderDashboardResponseListingsItemOneAreaMax),
+  "description": zod.string().min(getLiveProviderDashboardResponseListingsItemOneDescriptionMin).max(getLiveProviderDashboardResponseListingsItemOneDescriptionMax),
+  "quantity": zod.int().min(getLiveProviderDashboardResponseListingsItemOneQuantityMin).max(getLiveProviderDashboardResponseListingsItemOneQuantityMax),
+  "deadline": zod.coerce.date(),
+  "published": zod.boolean(),
+  "latitude": zod.number().min(getLiveProviderDashboardResponseListingsItemOneLatitudeMin).max(getLiveProviderDashboardResponseListingsItemOneLatitudeMax).nullish(),
+  "longitude": zod.number().min(getLiveProviderDashboardResponseListingsItemOneLongitudeMin).max(getLiveProviderDashboardResponseListingsItemOneLongitudeMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "providerId": zod.uuid(),
+  "available": zod.int().min(getLiveProviderDashboardResponseListingsItemTwoAvailableMin),
+  "demo": zod.boolean()
+}))),
+  "reservations": zod.array(zod.object({
+  "id": zod.uuid(),
+  "listingId": zod.uuid(),
+  "title": zod.string(),
+  "status": zod.enum(['RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED']),
+  "createdAt": zod.coerce.date(),
+  "deadline": zod.coerce.date()
+}))
+})
+
+
+export const createLiveMealBodyOrganisationMin = 2;
+export const createLiveMealBodyOrganisationMax = 100;
+
+export const createLiveMealBodyTitleMin = 2;
+export const createLiveMealBodyTitleMax = 100;
+
+export const createLiveMealBodyAddressMin = 3;
+export const createLiveMealBodyAddressMax = 180;
+
+export const createLiveMealBodyAreaMin = 2;
+export const createLiveMealBodyAreaMax = 80;
+
+export const createLiveMealBodyDescriptionMin = 3;
+export const createLiveMealBodyDescriptionMax = 500;
+
+export const createLiveMealBodyQuantityMin = 1;
+export const createLiveMealBodyQuantityMax = 10000;
+
+export const createLiveMealBodyLatitudeMin = -90;
+export const createLiveMealBodyLatitudeMax = 90;
+
+export const createLiveMealBodyLongitudeMin = -180;
+export const createLiveMealBodyLongitudeMax = 180;
+
+
+
+export const CreateLiveMealBody = zod.object({
+  "organisation": zod.string().min(createLiveMealBodyOrganisationMin).max(createLiveMealBodyOrganisationMax),
+  "title": zod.string().min(createLiveMealBodyTitleMin).max(createLiveMealBodyTitleMax),
+  "address": zod.string().min(createLiveMealBodyAddressMin).max(createLiveMealBodyAddressMax),
+  "area": zod.string().min(createLiveMealBodyAreaMin).max(createLiveMealBodyAreaMax),
+  "description": zod.string().min(createLiveMealBodyDescriptionMin).max(createLiveMealBodyDescriptionMax),
+  "quantity": zod.int().min(createLiveMealBodyQuantityMin).max(createLiveMealBodyQuantityMax),
+  "deadline": zod.coerce.date(),
+  "published": zod.boolean(),
+  "latitude": zod.number().min(createLiveMealBodyLatitudeMin).max(createLiveMealBodyLatitudeMax).nullish(),
+  "longitude": zod.number().min(createLiveMealBodyLongitudeMin).max(createLiveMealBodyLongitudeMax).nullish()
+})
+
+export const createLiveMealResponseOneOrganisationMin = 2;
+export const createLiveMealResponseOneOrganisationMax = 100;
+
+export const createLiveMealResponseOneTitleMin = 2;
+export const createLiveMealResponseOneTitleMax = 100;
+
+export const createLiveMealResponseOneAddressMin = 3;
+export const createLiveMealResponseOneAddressMax = 180;
+
+export const createLiveMealResponseOneAreaMin = 2;
+export const createLiveMealResponseOneAreaMax = 80;
+
+export const createLiveMealResponseOneDescriptionMin = 3;
+export const createLiveMealResponseOneDescriptionMax = 500;
+
+export const createLiveMealResponseOneQuantityMin = 1;
+export const createLiveMealResponseOneQuantityMax = 10000;
+
+export const createLiveMealResponseOneLatitudeMin = -90;
+export const createLiveMealResponseOneLatitudeMax = 90;
+
+export const createLiveMealResponseOneLongitudeMin = -180;
+export const createLiveMealResponseOneLongitudeMax = 180;
+
+export const createLiveMealResponseTwoAvailableMin = 0;
+
+
+
+export const CreateLiveMealResponse = zod.object({
+  "organisation": zod.string().min(createLiveMealResponseOneOrganisationMin).max(createLiveMealResponseOneOrganisationMax),
+  "title": zod.string().min(createLiveMealResponseOneTitleMin).max(createLiveMealResponseOneTitleMax),
+  "address": zod.string().min(createLiveMealResponseOneAddressMin).max(createLiveMealResponseOneAddressMax),
+  "area": zod.string().min(createLiveMealResponseOneAreaMin).max(createLiveMealResponseOneAreaMax),
+  "description": zod.string().min(createLiveMealResponseOneDescriptionMin).max(createLiveMealResponseOneDescriptionMax),
+  "quantity": zod.int().min(createLiveMealResponseOneQuantityMin).max(createLiveMealResponseOneQuantityMax),
+  "deadline": zod.coerce.date(),
+  "published": zod.boolean(),
+  "latitude": zod.number().min(createLiveMealResponseOneLatitudeMin).max(createLiveMealResponseOneLatitudeMax).nullish(),
+  "longitude": zod.number().min(createLiveMealResponseOneLongitudeMin).max(createLiveMealResponseOneLongitudeMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "providerId": zod.uuid(),
+  "available": zod.int().min(createLiveMealResponseTwoAvailableMin),
+  "demo": zod.boolean()
+}))
+
+
+export const UpdateLiveMealParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const updateLiveMealBodyOrganisationMin = 2;
+export const updateLiveMealBodyOrganisationMax = 100;
+
+export const updateLiveMealBodyTitleMin = 2;
+export const updateLiveMealBodyTitleMax = 100;
+
+export const updateLiveMealBodyAddressMin = 3;
+export const updateLiveMealBodyAddressMax = 180;
+
+export const updateLiveMealBodyAreaMin = 2;
+export const updateLiveMealBodyAreaMax = 80;
+
+export const updateLiveMealBodyDescriptionMin = 3;
+export const updateLiveMealBodyDescriptionMax = 500;
+
+export const updateLiveMealBodyQuantityMin = 1;
+export const updateLiveMealBodyQuantityMax = 10000;
+
+export const updateLiveMealBodyLatitudeMin = -90;
+export const updateLiveMealBodyLatitudeMax = 90;
+
+export const updateLiveMealBodyLongitudeMin = -180;
+export const updateLiveMealBodyLongitudeMax = 180;
+
+
+
+export const UpdateLiveMealBody = zod.object({
+  "organisation": zod.string().min(updateLiveMealBodyOrganisationMin).max(updateLiveMealBodyOrganisationMax),
+  "title": zod.string().min(updateLiveMealBodyTitleMin).max(updateLiveMealBodyTitleMax),
+  "address": zod.string().min(updateLiveMealBodyAddressMin).max(updateLiveMealBodyAddressMax),
+  "area": zod.string().min(updateLiveMealBodyAreaMin).max(updateLiveMealBodyAreaMax),
+  "description": zod.string().min(updateLiveMealBodyDescriptionMin).max(updateLiveMealBodyDescriptionMax),
+  "quantity": zod.int().min(updateLiveMealBodyQuantityMin).max(updateLiveMealBodyQuantityMax),
+  "deadline": zod.coerce.date(),
+  "published": zod.boolean(),
+  "latitude": zod.number().min(updateLiveMealBodyLatitudeMin).max(updateLiveMealBodyLatitudeMax).nullish(),
+  "longitude": zod.number().min(updateLiveMealBodyLongitudeMin).max(updateLiveMealBodyLongitudeMax).nullish()
+})
+
+export const updateLiveMealResponseOneOrganisationMin = 2;
+export const updateLiveMealResponseOneOrganisationMax = 100;
+
+export const updateLiveMealResponseOneTitleMin = 2;
+export const updateLiveMealResponseOneTitleMax = 100;
+
+export const updateLiveMealResponseOneAddressMin = 3;
+export const updateLiveMealResponseOneAddressMax = 180;
+
+export const updateLiveMealResponseOneAreaMin = 2;
+export const updateLiveMealResponseOneAreaMax = 80;
+
+export const updateLiveMealResponseOneDescriptionMin = 3;
+export const updateLiveMealResponseOneDescriptionMax = 500;
+
+export const updateLiveMealResponseOneQuantityMin = 1;
+export const updateLiveMealResponseOneQuantityMax = 10000;
+
+export const updateLiveMealResponseOneLatitudeMin = -90;
+export const updateLiveMealResponseOneLatitudeMax = 90;
+
+export const updateLiveMealResponseOneLongitudeMin = -180;
+export const updateLiveMealResponseOneLongitudeMax = 180;
+
+export const updateLiveMealResponseTwoAvailableMin = 0;
+
+
+
+export const UpdateLiveMealResponse = zod.object({
+  "organisation": zod.string().min(updateLiveMealResponseOneOrganisationMin).max(updateLiveMealResponseOneOrganisationMax),
+  "title": zod.string().min(updateLiveMealResponseOneTitleMin).max(updateLiveMealResponseOneTitleMax),
+  "address": zod.string().min(updateLiveMealResponseOneAddressMin).max(updateLiveMealResponseOneAddressMax),
+  "area": zod.string().min(updateLiveMealResponseOneAreaMin).max(updateLiveMealResponseOneAreaMax),
+  "description": zod.string().min(updateLiveMealResponseOneDescriptionMin).max(updateLiveMealResponseOneDescriptionMax),
+  "quantity": zod.int().min(updateLiveMealResponseOneQuantityMin).max(updateLiveMealResponseOneQuantityMax),
+  "deadline": zod.coerce.date(),
+  "published": zod.boolean(),
+  "latitude": zod.number().min(updateLiveMealResponseOneLatitudeMin).max(updateLiveMealResponseOneLatitudeMax).nullish(),
+  "longitude": zod.number().min(updateLiveMealResponseOneLongitudeMin).max(updateLiveMealResponseOneLongitudeMax).nullish()
+}).and(zod.object({
+  "id": zod.uuid(),
+  "providerId": zod.uuid(),
+  "available": zod.int().min(updateLiveMealResponseTwoAvailableMin),
+  "demo": zod.boolean()
+}))
+
+
+export const verifyLivePickupBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const VerifyLivePickupBody = zod.object({
+  "code": zod.string().regex(verifyLivePickupBodyCodeRegExp),
+  "listingId": zod.uuid()
+})
+
+export const VerifyLivePickupResponse = zod.object({
+  "id": zod.uuid(),
+  "listingId": zod.uuid(),
+  "title": zod.string(),
+  "status": zod.enum(['RESERVED', 'COLLECTED', 'CANCELLED', 'EXPIRED']),
+  "createdAt": zod.coerce.date(),
+  "deadline": zod.coerce.date()
+})
+
+
+export const collectLiveMealBodyCodeRegExp = new RegExp('^[0-9]{6}$');
+
+
+export const CollectLiveMealBody = zod.object({
+  "code": zod.string().regex(collectLiveMealBodyCodeRegExp),
+  "listingId": zod.uuid()
+})
+
+export const CollectLiveMealResponse = zod.object({
   "id": zod.uuid(),
   "listingId": zod.uuid(),
   "title": zod.string(),

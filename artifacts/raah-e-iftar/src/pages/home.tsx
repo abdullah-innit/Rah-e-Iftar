@@ -18,7 +18,7 @@ export default function Home() {
       <section className="relative overflow-hidden pb-7">
         <div className="mx-auto max-w-6xl px-4 pt-10 md:pt-16 grid md:grid-cols-[1.05fr_1fr] gap-10 items-center">
           <div className="rise">
-            <p className="text-xs uppercase tracking-[0.25em] text-accent font-semibold">Ramadan meal finder &middot; demo</p>
+            <p className="text-xs uppercase tracking-[0.25em] text-accent font-semibold">Ramadan meal finder</p>
             <h1 className="font-display text-[3.2rem] leading-[0.95] md:text-[5.2rem] text-primary mt-4">
               Find.<br /><em className="text-accent not-italic">Reserve.</em><br />Collect.
             </h1>
@@ -72,9 +72,9 @@ export default function Home() {
           <Store className="h-8 w-8 text-primary" aria-hidden />
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground">I hand out meals</p>
-            <h3 className="font-display text-3xl mt-2 text-primary">Try the provider workspace</h3>
-            <p className="text-sm text-muted-foreground mt-2">Demo only, with fictional organisations. No sign-in needed.</p>
-            <span className="mt-4 inline-flex items-center gap-2 font-semibold text-primary">Open demo <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
+            <h3 className="font-display text-3xl mt-2 text-primary">Open the provider workspace</h3>
+            <p className="text-sm text-muted-foreground mt-2">Sign in to request approval, publish meals and confirm pickups for your organisation.</p>
+            <span className="mt-4 inline-flex items-center gap-2 font-semibold text-primary">Provider access <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" /></span>
           </div>
         </Link>
       </section>
@@ -82,8 +82,8 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 mt-24" aria-labelledby="pulse">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="pulse" className="font-display text-3xl md:text-4xl text-primary">Demo activity, live</h2>
-            <p className="text-sm text-muted-foreground mt-1">Counted from the demo database. These numbers reflect test activity, not real-world meals served.</p>
+            <h2 id="pulse" className="font-display text-3xl md:text-4xl text-primary">Live distribution activity</h2>
+            <p className="text-sm text-muted-foreground mt-1">Only real listings, reservations and confirmed pickups are included.</p>
           </div>
           <Link href="/impact" className="text-sm font-semibold text-primary underline-offset-4 hover:underline" data-testid="link-impact">All five counters</Link>
         </div>

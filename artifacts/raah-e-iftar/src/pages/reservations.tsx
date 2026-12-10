@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Ticket, MapPin, Clock, Loader2 } from "lucide-react";
 import {
-  useListMyReservations, useCancelReservation, getListMyReservationsQueryKey, getListMealsQueryKey, getGetImpactQueryKey,
+  useListMyReservations, useListMyDemoReservations, cancelReservation, cancelDemoReservation,
+  getListMyReservationsQueryKey, getListMealsQueryKey, getGetImpactQueryKey, getListMyDemoReservationsQueryKey, getListDemoMealsQueryKey,
   type Reservation,
 } from "@workspace/api-client-react";
 import { PageHeader, ErrorState, EmptyState, StatusBadge, DemoTag, btnPrimary, btnGhost } from "@/components/shell";
@@ -14,24 +15,26 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { formatDeadline, errorMessage } from "@/lib/format";
 
-export default function Reservations() {
+export default function Reservations({ demo = false }: { demo?: boolean }) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const res = useListMyReservations({ query: { queryKey: getListMyReservationsQueryKey(), refetchInterval: 15000 } });
-  const cancel = useCancelReservation();
+  const liveReservations = useListMyReservations({ query: { enabled: !demo, refetchInterval: 15000 } });
+  const demoReservations = useListMyDemoReservations({ query: { enabled: demo, refetchInterval: 15000 } });
+  const res = demo ? demoReservations : liveReservations;
+  const cancel = useMutation({ mutationFn: (id: string) => demo ? cancelDemoReservation(id) : cancelReservation(id) });
   const [target, setTarget] = useState<Reservation | null>(null);
 
   const doCancel = () => {
     if (!target) return;
     const id = target.id;
-    cancel.mutate({ id }, {
+    cancel.mutate(id, {
       onSuccess: () => toast({ title: "Reservation cancelled", description: "The portion is back for someone else." }),
       onError: (e) => toast({ variant: "destructive", title: "Could not cancel", description: errorMessage(e) }),
       onSettled: () => {
         setTarget(null);
-        qc.invalidateQueries({ queryKey: getListMyReservationsQueryKey() });
-        qc.invalidateQueries({ queryKey: getListMealsQueryKey() });
-        qc.invalidateQueries({ queryKey: getGetImpactQueryKey() });
+        qc.invalidateQueries({ queryKey: demo ? getListMyDemoReservationsQueryKey() : getListMyReservationsQueryKey() });
+        qc.invalidateQueries({ queryKey: demo ? getListDemoMealsQueryKey() : getListMealsQueryKey() });
+        if (!demo) qc.invalidateQueries({ queryKey: getGetImpactQueryKey() });
       },
     });
   };
@@ -40,8 +43,8 @@ export default function Reservations() {
 
   return (
     <>
-      <PageHeader eyebrow="Your codes" title="My reservations">
-        Saved to this browser only — no account needed. Show the six-digit code to the volunteer at pickup.
+      <PageHeader eyebrow={demo ? "Fictional demo" : "Your codes"} title={demo ? "My demo reservations" : "My reservations"}>
+        {demo ? "Practice reservations are saved to this browser only. These codes cannot be used for real pickups." : "Saved to this browser only — no account needed. Show the six-digit code to the volunteer at pickup."}
       </PageHeader>
       <div className="mx-auto max-w-4xl px-4">
         {res.isLoading ? (
@@ -50,7 +53,7 @@ export default function Reservations() {
           <ErrorState message={errorMessage(res.error)} onRetry={() => res.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState icon={<Ticket className="h-6 w-6" />} title="No reservations yet" body="When you reserve a meal, its pickup code will wait for you here."
-            action={<Link href="/meals" className={btnPrimary} data-testid="link-empty-browse">Find a meal</Link>} />
+            action={<Link href={demo ? "/demo/meals" : "/meals"} className={btnPrimary} data-testid="link-empty-browse">Find a meal</Link>} />
         ) : (
           <ul className="grid gap-4">
             {rows.map((r, i) => {

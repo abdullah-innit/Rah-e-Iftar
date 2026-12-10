@@ -8,6 +8,8 @@ import Home from '@/pages/home';
 import Meals from '@/pages/meals';
 import Reservations from '@/pages/reservations';
 import Provider from '@/pages/provider';
+import ProviderAccessPage from '@/pages/provider-access';
+import { ProviderAuth, ProviderAuthPage } from '@/components/provider-auth';
 import ImpactPage from '@/pages/impact';
 import { Shell } from '@/components/shell';
 import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
@@ -20,9 +22,14 @@ function Router() {
       <RoutedErrorBoundary>
         <Switch>
           <Route path="/" component={Home} />
-          <Route path="/meals" component={Meals} />
-          <Route path="/reservations" component={Reservations} />
-          <Route path="/provider" component={Provider} />
+          <Route path="/meals"><Meals /></Route>
+          <Route path="/reservations"><Reservations /></Route>
+          <Route path="/provider" component={ProviderAccessPage} />
+          <Route path="/sign-in/*?"><ProviderAuthPage /></Route>
+          <Route path="/sign-up/*?"><ProviderAuthPage signup /></Route>
+          <Route path="/demo/provider" component={Provider} />
+          <Route path="/demo/meals"><Meals demo /></Route>
+          <Route path="/demo/reservations"><Reservations demo /></Route>
           <Route path="/impact" component={ImpactPage} />
           <Route component={NotFound} />
         </Switch>
@@ -41,7 +48,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-          <Router />
+          <ProviderAuth><Router /></ProviderAuth>
         </WouterRouter>
         <Toaster />
       </TooltipProvider>

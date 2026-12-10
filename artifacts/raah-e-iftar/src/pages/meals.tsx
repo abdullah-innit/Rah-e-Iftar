@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "wouter";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Search, MapPin, Clock, Users, LocateFixed, Map as MapIcon, List, UtensilsCrossed, CheckCircle2, Loader2 } from "lucide-react";
 import {
-  useListMeals, useReserveMeal, getListMealsQueryKey, getListMyReservationsQueryKey, getGetImpactQueryKey,
+  useListMeals, useListDemoMeals, reserveMeal, reserveDemoMeal, getListMealsQueryKey, getListMyReservationsQueryKey, getGetImpactQueryKey,
+  getListDemoMealsQueryKey, getListMyDemoReservationsQueryKey, type ReservationInput,
   type Meal, type Reservation,
 } from "@workspace/api-client-react";
 import { PageHeader, ErrorState, EmptyState, DemoTag, btnPrimary, btnGhost, inputCls } from "@/components/shell";
@@ -15,11 +16,13 @@ import { formatDeadline, relativeDeadline, distanceKm, errorMessage } from "@/li
 
 type Sort = "deadline" | "quantity" | "distance";
 
-export default function Meals() {
+export default function Meals({ demo = false }: { demo?: boolean }) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const meals = useListMeals({ query: { queryKey: getListMealsQueryKey(), refetchInterval: 15000 } });
-  const reserve = useReserveMeal();
+  const liveMeals = useListMeals({ query: { enabled: !demo, refetchInterval: 15000 } });
+  const demoMeals = useListDemoMeals({ query: { enabled: demo, refetchInterval: 15000 } });
+  const meals = demo ? demoMeals : liveMeals;
+  const reserve = useMutation({ mutationFn: (data: ReservationInput) => demo ? reserveDemoMeal(data) : reserveMeal(data) });
   const [q, setQ] = useState("");
   const [area, setArea] = useState("all");
   const [minQty, setMinQty] = useState(1);
@@ -61,22 +64,22 @@ export default function Meals() {
 
   const doReserve = (m: Meal) => {
     setPendingId(m.id);
-    reserve.mutate({ data: { listingId: m.id } }, {
+    reserve.mutate({ listingId: m.id }, {
       onSuccess: (r) => setConfirmed(r),
       onError: (e) => toast({ variant: "destructive", title: "Could not reserve", description: errorMessage(e) }),
       onSettled: () => {
         setPendingId(null);
-        qc.invalidateQueries({ queryKey: getListMealsQueryKey() });
-        qc.invalidateQueries({ queryKey: getListMyReservationsQueryKey() });
-        qc.invalidateQueries({ queryKey: getGetImpactQueryKey() });
+        qc.invalidateQueries({ queryKey: demo ? getListDemoMealsQueryKey() : getListMealsQueryKey() });
+        qc.invalidateQueries({ queryKey: demo ? getListMyDemoReservationsQueryKey() : getListMyReservationsQueryKey() });
+        if (!demo) qc.invalidateQueries({ queryKey: getGetImpactQueryKey() });
       },
     });
   };
 
   return (
     <>
-      <PageHeader eyebrow="Find" title="Meals open for pickup">
-        Every listing here is fictional demo data and is not a real pickup. Deadlines are in Pakistan Standard Time.
+      <PageHeader eyebrow={demo ? "Fictional demo" : "Find"} title={demo ? "Try finding a demo meal" : "Meals open for pickup"}>
+        {demo ? "These listings are fictional. Do not travel to these locations for pickup." : "Find open Iftar listings from approved providers. Deadlines are in Pakistan Standard Time."}
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4">
         <div className="rounded-2xl bg-card border border-border p-3 md:p-4 grid gap-3 md:grid-cols-[1fr_auto_auto_auto] items-end">
@@ -191,9 +194,12 @@ export default function Meals() {
             <DialogDescription className="mt-1">{confirmed?.title} &middot; {confirmed?.organisation}</DialogDescription>
             <p className="mt-6 text-xs uppercase tracking-[0.2em] text-muted-foreground">Your pickup code</p>
             <p className="font-mono text-5xl font-bold tracking-[0.25em] text-primary mt-2 rounded-2xl bg-secondary py-5" data-testid="text-confirm-code" aria-label={`Code ${confirmed?.code.split("").join(" ")}`}>{confirmed?.code}</p>
-            <p className="text-sm text-muted-foreground mt-4">Collect by {confirmed && formatDeadline(confirmed.deadline)} at {confirmed?.address}. Demo only — not a real pickup.</p>
+            <p className="text-sm text-muted-foreground mt-4">
+              {demo ? "This is a practice reservation. Do not travel to the demo pickup point." :
+                <>Collect by {confirmed && formatDeadline(confirmed.deadline)} at {confirmed?.address}. Show your six-digit code to the volunteer at pickup.</>}
+            </p>
             <div className="mt-6 flex gap-2 justify-center">
-              <Link href="/reservations" className={btnPrimary} data-testid="link-view-reservations">View my reservations</Link>
+              <Link href={demo ? "/demo/reservations" : "/reservations"} className={btnPrimary} data-testid="link-view-reservations">View my reservations</Link>
               <button className={btnGhost} onClick={() => setConfirmed(null)} data-testid="button-close-confirm">Keep browsing</button>
             </div>
           </div>

@@ -15,8 +15,8 @@ export default function ImpactPage() {
   const impact = useGetImpact({ query: { queryKey: getGetImpactQueryKey(), refetchInterval: 15000 } });
   return (
     <>
-      <PageHeader eyebrow="Impact" title="Demo activity, counted honestly">
-        Read live from the demo database. These figures reflect test activity with fictional providers — not real meals served.
+      <PageHeader eyebrow="Impact" title="Live distribution activity">
+        These figures cover real distributions only. Demo meals and practice pickups are excluded.
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4">
         {impact.isError ? <ErrorState message={errorMessage(impact.error)} onRetry={() => impact.refetch()} /> : (

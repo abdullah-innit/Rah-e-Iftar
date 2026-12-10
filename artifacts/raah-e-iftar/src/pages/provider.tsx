@@ -1,16 +1,19 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Eye, EyeOff, ShieldCheck, PackageCheck, Loader2, FlaskConical, Inbox, MapPin } from "lucide-react";
 import {
-  useListDemoProviders, useGetProviderDashboard, useCreateMeal, useUpdateMeal, useVerifyPickup, useCollectMeal,
-  getListDemoProvidersQueryKey, getGetProviderDashboardQueryKey, getListMealsQueryKey, getGetImpactQueryKey, getListMyReservationsQueryKey,
-  type Meal, type MealInput, type ProviderReservation,
+  useListDemoProviders, useGetProviderDashboard, useGetLiveProviderDashboard,
+  createMeal, updateMeal, verifyPickup, collectMeal, createLiveMeal, updateLiveMeal, verifyLivePickup, collectLiveMeal,
+  getGetProviderDashboardQueryKey, getGetLiveProviderDashboardQueryKey, getListMealsQueryKey, getGetImpactQueryKey,
+  getListMyReservationsQueryKey, getListDemoMealsQueryKey, getListMyDemoReservationsQueryKey,
+  type Meal, type MealInput, type PickupInput, type ProviderReservation,
 } from "@workspace/api-client-react";
 import { PageHeader, ErrorState, EmptyState, StatusBadge, btnPrimary, btnGhost, inputCls } from "@/components/shell";
 import { MealMap } from "@/components/meal-map";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useToast } from "@/hooks/use-toast";
+import { ProviderSignOut } from "@/components/provider-auth";
 import { formatDeadline, errorMessage, karachiLocalToUtcIso, utcIsoToKarachiLocal, defaultKarachiDeadline } from "@/lib/format";
 
 type FormState = { organisation: string; title: string; address: string; area: string; description: string; quantity: string; deadline: string; lat: string; lng: string };
@@ -55,17 +58,36 @@ function mealToInput(m: Meal, published: boolean): MealInput {
 }
 
 export default function Provider() {
+  const providers = useListDemoProviders();
+  const [selectedId, setSelectedId] = useState("");
+  const providerId = selectedId || providers.data?.[0]?.id || "";
+  const selector = (
+    <label className="grid gap-1 text-xs font-medium text-muted-foreground min-w-[16rem]">Acting as (fictional)
+      {providers.isLoading ? <Skeleton className="h-11 rounded-xl" /> :
+        <select value={providerId} onChange={(e) => setSelectedId(e.target.value)} className={inputCls} data-testid="select-provider">
+          {!providerId && <option value="">No demo provider available</option>}
+          {(providers.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>}
+    </label>
+  );
+  return <DistributionDesk key={providerId} providerId={providerId} demo selector={selector}
+    providerError={providers.isError ? <ErrorState message={errorMessage(providers.error)} onRetry={() => providers.refetch()} /> : null} />;
+}
+
+export function DistributionDesk({ providerId, demo = false, identity, selector, providerError }: {
+  providerId: string; demo?: boolean; identity?: string; selector?: ReactNode; providerError?: ReactNode;
+}) {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const providers = useListDemoProviders({ query: { queryKey: getListDemoProvidersQueryKey() } });
-  const [providerId, setProviderId] = useState("");
-  useEffect(() => { if (!providerId && providers.data?.length) setProviderId(providers.data[0].id); }, [providers.data, providerId]);
-
-  const dash = useGetProviderDashboard(providerId, { query: { enabled: !!providerId, queryKey: getGetProviderDashboardQueryKey(providerId), refetchInterval: 10000 } });
-  const create = useCreateMeal();
-  const update = useUpdateMeal();
-  const verify = useVerifyPickup();
-  const collect = useCollectMeal();
+  const demoKey = getGetProviderDashboardQueryKey(providerId);
+  const liveKey = [...getGetLiveProviderDashboardQueryKey(), identity, providerId] as const;
+  const demoDash = useGetProviderDashboard(providerId, { query: { enabled: demo && !!providerId, queryKey: demoKey, refetchInterval: 10000 } });
+  const liveDash = useGetLiveProviderDashboard({ query: { enabled: !demo && !!identity, queryKey: liveKey, refetchInterval: 10000 } });
+  const dash = demo ? demoDash : liveDash;
+  const create = useMutation({ mutationFn: ({ data }: { data: MealInput }) => demo ? createMeal(providerId, data) : createLiveMeal(data) });
+  const update = useMutation({ mutationFn: ({ id, data }: { id: string; data: MealInput }) => demo ? updateMeal(providerId, id, data) : updateLiveMeal(id, data) });
+  const verify = useMutation({ mutationFn: (data: PickupInput) => demo ? verifyPickup(providerId, data) : verifyLivePickup(data) });
+  const collect = useMutation({ mutationFn: (data: PickupInput) => demo ? collectMeal(providerId, data) : collectLiveMeal(data) });
 
   const [editing, setEditing] = useState<Meal | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -78,17 +100,16 @@ export default function Provider() {
   const [candidate, setCandidate] = useState<ProviderReservation | null>(null);
   const [pickupMsg, setPickupMsg] = useState<{ kind: "error" | "ok"; text: string } | null>(null);
 
-  useEffect(() => { setCandidate(null); setPickupMsg(null); }, [pointId, code, providerId]);
-  useEffect(() => { setPointId(""); setCode(""); }, [providerId]);
+  const resetPickup = () => { setCandidate(null); setPickupMsg(null); };
 
   const refreshAll = () => {
-    qc.invalidateQueries({ queryKey: getGetProviderDashboardQueryKey(providerId) });
-    qc.invalidateQueries({ queryKey: getListMealsQueryKey() });
-    qc.invalidateQueries({ queryKey: getGetImpactQueryKey() });
-    qc.invalidateQueries({ queryKey: getListMyReservationsQueryKey() });
+    qc.invalidateQueries({ queryKey: demo ? demoKey : liveKey });
+    qc.invalidateQueries({ queryKey: demo ? getListDemoMealsQueryKey() : getListMealsQueryKey() });
+    if (!demo) qc.invalidateQueries({ queryKey: getGetImpactQueryKey() });
+    qc.invalidateQueries({ queryKey: demo ? getListMyDemoReservationsQueryKey() : getListMyReservationsQueryKey() });
   };
 
-  const providerName = dash.data?.provider.name ?? providers.data?.find((p) => p.id === providerId)?.name ?? "";
+  const providerName = dash.data?.provider.name ?? "";
   const openForm = (m: Meal | null) => { setEditing(m); setForm(toForm(m, providerName)); setErrors({}); setFormOpen(true); };
 
   const submit = (published: boolean) => {
@@ -101,13 +122,13 @@ export default function Provider() {
       onError: (err: unknown) => setErrors({ submit: errorMessage(err) }),
       onSettled: refreshAll,
     };
-    if (editing) update.mutate({ providerId, id: editing.id, data }, opts);
-    else create.mutate({ providerId, data }, opts);
+    if (editing) update.mutate({ id: editing.id, data }, opts);
+    else create.mutate({ data }, opts);
   };
 
   const toggle = (m: Meal) => {
     setTogglingId(m.id);
-    update.mutate({ providerId, id: m.id, data: mealToInput(m, !m.published) }, {
+    update.mutate({ id: m.id, data: mealToInput(m, !m.published) }, {
       onSuccess: () => toast({ title: m.published ? "Unpublished" : "Published", description: m.title }),
       onError: (err) => toast({ variant: "destructive", title: "Could not change visibility", description: errorMessage(err) }),
       onSettled: () => { setTogglingId(null); refreshAll(); },
@@ -115,15 +136,16 @@ export default function Provider() {
   };
 
   const doVerify = () => {
-    if (!/^\d{6}$/.test(code) || !pointId) return;
-    verify.mutate({ providerId, data: { code, listingId: pointId } }, {
+    if (!/^\d{6}$/.test(code) || !pointId || verify.isPending || collect.isPending) return;
+    resetPickup();
+    verify.mutate({ code, listingId: pointId }, {
       onSuccess: (r) => { setCandidate(r); setPickupMsg({ kind: "ok", text: "Code is valid. Hand over the meal, then confirm." }); },
       onError: (err) => { setCandidate(null); setPickupMsg({ kind: "error", text: errorMessage(err, "That code did not match a reservation here.") }); },
     });
   };
   const doCollect = () => {
     if (!candidate) return;
-    collect.mutate({ providerId, data: { code, listingId: pointId } }, {
+    collect.mutate({ code, listingId: pointId }, {
       onSuccess: () => { toast({ title: "Collection confirmed", description: candidate.title }); setCode(""); setCandidate(null); setPickupMsg({ kind: "ok", text: "Marked as collected." }); },
       onError: (err) => setPickupMsg({ kind: "error", text: errorMessage(err) }),
       onSettled: refreshAll,
@@ -139,39 +161,37 @@ export default function Provider() {
   return (
     <>
       <PageHeader eyebrow="Provider workspace" title="Distribution desk">
-        <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 border border-accent/40 px-3 py-1 text-sm font-semibold text-[hsl(40_60%_28%)]">
+        {demo ? <span className="inline-flex items-center gap-2 rounded-full bg-accent/15 border border-accent/40 px-3 py-1 text-sm font-semibold text-[hsl(40_60%_28%)]">
           <FlaskConical className="h-4 w-4" aria-hidden /> Demo only — fictional providers, no sign-in, not for real distribution.
-        </span>
+        </span> : <span>{providerName || "Approved provider"} · Private live workspace</span>}
       </PageHeader>
       <div className="mx-auto max-w-6xl px-4 grid gap-8">
         <div className="flex flex-wrap items-end gap-3">
-          <label className="grid gap-1 text-xs font-medium text-muted-foreground min-w-[16rem]">Acting as (fictional)
-            {providers.isLoading ? <Skeleton className="h-11 rounded-xl" /> :
-              <select value={providerId} onChange={(e) => setProviderId(e.target.value)} className={inputCls} data-testid="select-provider">
-                {(providers.data ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>}
-          </label>
-          <button className={btnPrimary} onClick={() => openForm(null)} disabled={!providerId} data-testid="button-new-listing"><Plus className="h-4 w-4" /> New listing</button>
+          {demo ? selector : <ProviderSignOut />}
+          <button className={btnPrimary} onClick={() => openForm(null)} disabled={!dash.data || dash.isError} data-testid="button-new-listing"><Plus className="h-4 w-4" /> New listing</button>
         </div>
-        {providers.isError && <ErrorState message={errorMessage(providers.error)} onRetry={() => providers.refetch()} />}
+        {providerError}
         {dash.isError && <ErrorState message={errorMessage(dash.error)} onRetry={() => dash.refetch()} />}
+        {!dash.isError && dash.isLoading && <Skeleton className="h-40 rounded-2xl" />}
 
+        {dash.data && !dash.isError && <>
         <section className="rounded-3xl bg-primary text-primary-foreground p-6 md:p-8" aria-labelledby="pickup-h">
           <h2 id="pickup-h" className="font-display text-3xl">Pickup check</h2>
           <p className="text-primary-foreground/70 text-sm mt-1">1. Choose your distribution point. 2. Verify the six-digit code. 3. Confirm collection separately.</p>
           <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto_auto] items-end">
             <label className="grid gap-1 text-xs font-medium text-primary-foreground/70">Distribution point
-              <select value={pointId} onChange={(e) => setPointId(e.target.value)} className={`${inputCls} text-foreground`} data-testid="select-point">
+              <select value={pointId} disabled={verify.isPending || collect.isPending} onChange={(e) => { setPointId(e.target.value); resetPickup(); }} className={`${inputCls} text-foreground`} data-testid="select-point">
                 <option value="">Select a listing…</option>
                 {listings.map((l) => <option key={l.id} value={l.id}>{l.title} — {l.area}</option>)}
               </select>
             </label>
             <label className="grid gap-1 text-xs font-medium text-primary-foreground/70">Code
-              <input inputMode="numeric" autoComplete="off" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              <input inputMode="numeric" autoComplete="off" maxLength={6} value={code} disabled={verify.isPending || collect.isPending}
+                onChange={(e) => { setCode(e.target.value.replace(/\D/g, "").slice(0, 6)); resetPickup(); }}
                 onKeyDown={(e) => e.key === "Enter" && doVerify()} placeholder="000000" aria-describedby="pickup-msg"
                 className={`${inputCls} text-foreground font-mono text-2xl tracking-[0.4em] text-center w-full md:w-52`} data-testid="input-code" />
             </label>
-            <button onClick={doVerify} disabled={!pointId || code.length !== 6 || verify.isPending} className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground disabled:opacity-50" data-testid="button-verify">
+            <button onClick={doVerify} disabled={!pointId || code.length !== 6 || verify.isPending || collect.isPending} className="inline-flex items-center justify-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground disabled:opacity-50" data-testid="button-verify">
               {verify.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Verify code
             </button>
           </div>
@@ -195,8 +215,7 @@ export default function Provider() {
         <section aria-labelledby="listings-h">
           <h2 id="listings-h" className="font-display text-3xl text-primary">Listings</h2>
           <div className="mt-4">
-            {dash.isLoading || (!providerId && providers.isLoading) ? <div className="grid md:grid-cols-2 gap-3">{[0, 1].map((i) => <Skeleton key={i} className="h-40 rounded-2xl" />)}</div> :
-              listings.length === 0 ? <EmptyState icon={<Plus className="h-6 w-6" />} title="No listings yet" body="Create a draft or publish your first Iftar for this fictional provider."
+            {listings.length === 0 ? <EmptyState icon={<Plus className="h-6 w-6" />} title="No listings yet" body="Create a draft or publish your first Iftar listing."
                 action={<button className={btnPrimary} onClick={() => openForm(null)} data-testid="button-empty-new">New listing</button>} /> : (
               <ul className="grid md:grid-cols-2 gap-3">
                 {listings.map((m) => (
@@ -227,7 +246,7 @@ export default function Provider() {
         <section aria-labelledby="res-h">
           <h2 id="res-h" className="font-display text-3xl text-primary">Reservations</h2>
           <div className="mt-4">
-            {dash.isLoading ? <Skeleton className="h-40 rounded-2xl" /> : reservations.length === 0 ? (
+            {reservations.length === 0 ? (
               <EmptyState icon={<Inbox className="h-6 w-6" />} title="No reservations yet" body="When someone reserves from your listings, they will appear here. Codes stay private to the seeker." />
             ) : (
               <div className="rounded-2xl border border-border bg-card overflow-x-auto">
@@ -250,15 +269,16 @@ export default function Provider() {
             )}
           </div>
         </section>
+        </>}
       </div>
 
-      <Dialog open={formOpen} onOpenChange={(o) => !saving && setFormOpen(o)}>
+      <Dialog open={formOpen && !dash.isError} onOpenChange={(o) => !saving && setFormOpen(o)}>
         <DialogContent className="rounded-3xl bg-card sm:max-w-2xl max-h-[92dvh] overflow-y-auto">
           <DialogTitle className="font-display text-3xl text-primary">{editing ? "Edit listing" : "New listing"}</DialogTitle>
-          <DialogDescription>Fictional demo data only. Deadline is entered in Asia/Karachi time (UTC+5) and stored in UTC.</DialogDescription>
+          <DialogDescription>{demo && "Fictional demo data only. "}Deadline is entered in Asia/Karachi time (UTC+5) and stored in UTC.</DialogDescription>
           <form className="grid gap-4 mt-2" onSubmit={(e) => { e.preventDefault(); submit(editing ? editing.published : true); }} noValidate>
             <div className="grid sm:grid-cols-2 gap-4">
-              <Field label="Organisation" err={errors.organisation}><input className={inputCls} value={form.organisation} onChange={set("organisation")} data-testid="input-organisation" /></Field>
+              <Field label="Organisation" err={errors.organisation}><input className={inputCls} readOnly={!demo} value={form.organisation} onChange={set("organisation")} data-testid="input-organisation" /></Field>
               <Field label="Meal title" err={errors.title}><input className={inputCls} value={form.title} onChange={set("title")} placeholder="Daal chawal and dates" data-testid="input-title" /></Field>
               <Field label="Address" err={errors.address}><input className={inputCls} value={form.address} onChange={set("address")} data-testid="input-address" /></Field>
               <Field label="Area" err={errors.area}><input className={inputCls} value={form.area} onChange={set("area")} placeholder="Saddar" data-testid="input-area" /></Field>

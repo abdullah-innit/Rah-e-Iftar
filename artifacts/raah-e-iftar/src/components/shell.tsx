@@ -6,7 +6,7 @@ import type { ProviderReservationStatus } from "@workspace/api-client-react";
 const NAV = [
   { href: "/meals", label: "Find a meal" },
   { href: "/reservations", label: "My reservations" },
-  { href: "/provider", label: "Provider demo" },
+  { href: "/provider", label: "Providers" },
   { href: "/impact", label: "Impact" },
 ];
 
@@ -24,15 +24,16 @@ export function Logo() {
 export function Shell({ children }: { children: ReactNode }) {
   const [loc] = useLocation();
   const [open, setOpen] = useState(false);
+  const demo = loc.startsWith("/demo/");
   return (
     <div className="min-h-[100dvh] flex flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[70] bg-card px-3 py-2 rounded-lg">Skip to content</a>
-      <div className="bg-primary text-primary-foreground/90 text-xs">
+      {demo && <div className="bg-primary text-primary-foreground/90 text-xs">
         <p className="mx-auto max-w-6xl px-4 py-1.5 flex items-center gap-2" data-testid="text-demo-banner">
           <Info className="h-3.5 w-3.5 text-accent shrink-0" aria-hidden />
           Demo only. All organisations, meals and pickup points are fictional and are not real pickups.
         </p>
-      </div>
+      </div>}
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur">
         <div className="mx-auto max-w-6xl px-4 h-16 flex items-center justify-between">
           <Logo />
@@ -65,7 +66,12 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-6xl px-4 py-10 grid gap-6 md:grid-cols-[1fr_auto] items-end">
           <div>
             <Logo />
-            <p className="mt-3 text-sm text-muted-foreground max-w-md">Find. Reserve. Collect. A demonstration of how free Iftar distribution could feel calm and clear. No real partners are represented.</p>
+            <p className="mt-3 text-sm text-muted-foreground max-w-md">Find, reserve and collect free Iftar meals from approved providers.</p>
+            <nav aria-label="Fictional demo" className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-sm text-primary underline underline-offset-4">
+              <Link href="/demo/meals">Demo meals</Link>
+              <Link href="/demo/reservations">Demo reservations</Link>
+              <Link href="/demo/provider">Demo provider desk</Link>
+            </nav>
           </div>
           <p className="text-xs text-muted-foreground">Times shown in Asia/Karachi (PKT). Map data &copy; OpenStreetMap contributors.</p>
         </div>

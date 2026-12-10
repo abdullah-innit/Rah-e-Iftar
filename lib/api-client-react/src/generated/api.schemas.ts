@@ -14,6 +14,34 @@ export interface Provider {
   name: string;
 }
 
+export interface ProviderApplicationInput {
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  organisation: string;
+  /**
+     * @minLength 10
+     * @maxLength 1000
+     */
+  details: string;
+}
+
+export type ProviderAccessStatus = typeof ProviderAccessStatus[keyof typeof ProviderAccessStatus];
+
+
+export const ProviderAccessStatus = {
+  NOT_APPLIED: 'NOT_APPLIED',
+  PENDING: 'PENDING',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+} as const;
+
+export interface ProviderAccess {
+  status: ProviderAccessStatus;
+  provider: Provider | null;
+}
+
 export interface MealInput {
   /**
      * @minLength 2
@@ -123,6 +151,16 @@ export interface Impact {
 export interface HealthStatus {
   status: string;
 }
+
+/**
+ * Provider sign-in required
+ */
+export type SignInRequiredResponse = AppError;
+
+/**
+ * Approved provider membership required
+ */
+export type ProviderApprovalRequiredResponse = AppError;
 
 /**
  * The action cannot be completed in the current state
