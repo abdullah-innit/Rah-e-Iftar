@@ -1,4 +1,4 @@
-import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
+import { ClerkProvider, SignIn, SignUp, useAuth, useClerk } from "@clerk/react";
 import { publishableKeyFromHost } from "@clerk/react/internal";
 import { shadcn } from "@clerk/themes";
 import { useQueryClient } from "@tanstack/react-query";
@@ -76,6 +76,16 @@ export function ProviderAuth({ children }: { children: ReactNode }) {
       {children}
     </ClerkProvider>
   );
+}
+
+export function HeaderAccount() {
+  return providerAuthAvailable ? <HeaderSession /> : null;
+}
+
+function HeaderSession() {
+  const { isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded) return null;
+  return isSignedIn ? <ProviderSignOut /> : <Link href="/sign-in" className={btnGhost}>Sign in</Link>;
 }
 
 export function ProviderSignOut() {

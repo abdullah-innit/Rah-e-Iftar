@@ -1,3 +1,4 @@
+import { HeaderAccount } from "@/components/provider-auth";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Menu, X, MoonStar, Info, AlertCircle, RotateCw } from "lucide-react";
@@ -46,9 +47,12 @@ export function Shell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
+          <div className="flex items-center gap-1">
+            <HeaderAccount />
           <button className="md:hidden grid h-10 w-10 place-items-center rounded-full hover:bg-secondary" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)} data-testid="button-menu">
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+          </div>
         </div>
         {open && (
           <nav aria-label="Mobile" className="md:hidden border-t border-border px-4 py-3 grid gap-1 bg-background rise">

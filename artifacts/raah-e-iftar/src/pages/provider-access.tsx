@@ -62,7 +62,7 @@ function SignedInAccess({ identity }: { identity: string }) {
         !access.data ? <p role="status">Checking provider access…</p> :
         access.data.status === "PENDING" ? <div role="status">
           <h2 className="font-display text-2xl text-primary">Application pending</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Your request was received. Only an approved account can manage real distributions. This page updates after review.</p>
+          <p className="mt-1 text-sm text-muted-foreground">A Raah-e-Iftar site operator will review your request and verify that you represent the organisation. Provider accounts cannot approve themselves or other applicants. This page updates after review.</p>
         </div> : access.data.status === "REJECTED" ? <div role="status">
           <h2 className="font-display text-2xl text-primary">Application not approved</h2>
           <p className="mt-1 text-sm text-muted-foreground">This account does not have access to the live workspace.</p>
