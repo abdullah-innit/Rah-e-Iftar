@@ -16,7 +16,7 @@ import { formatDeadline, relativeDeadline, distanceKm, errorMessage } from "@/li
 
 type Sort = "deadline" | "quantity" | "distance";
 
-export default function Meals({ demo = false }: { demo?: boolean }) {
+export default function Meals({ demo = false, planner = false }: { demo?: boolean; planner?: boolean }) {
   const qc = useQueryClient();
   const { toast } = useToast();
   const liveMeals = useListMeals({ query: { enabled: !demo, refetchInterval: 15000 } });
@@ -78,9 +78,9 @@ export default function Meals({ demo = false }: { demo?: boolean }) {
 
   return (
     <>
-      <PageHeader eyebrow={demo ? "Fictional demo" : "Find"} title={demo ? "Try finding a demo meal" : "Meals open for pickup"}>
+      {planner ? <div className="mx-auto max-w-6xl px-4 py-12 text-[#29241f]"><p className="text-xs uppercase tracking-[.24em]">Raah-e-Iftar · Ramadan meal planner</p><h1 className="mt-4 max-w-xl font-display text-5xl font-bold leading-tight md:text-7xl">Find your Iftar.<br/><span className="underline decoration-wavy decoration-[#e8b53f] underline-offset-8">Reserve. Collect.</span></h1><p className="mt-6 max-w-lg text-sm">Choose a free meal from an approved provider. Reserve one portion and show your pickup code at collection.</p></div> : <PageHeader eyebrow={demo ? "Fictional demo" : "Find"} title={demo ? "Try finding a demo meal" : "Meals open for pickup"}>
         {demo ? "These listings are fictional. Do not travel to these locations for pickup." : "Find open Iftar listings from approved providers. Deadlines are in Pakistan Standard Time."}
-      </PageHeader>
+      </PageHeader>}
       <div className="mx-auto max-w-6xl px-4">
         <div className="rounded-2xl bg-card border border-border p-3 md:p-4 grid gap-3 md:grid-cols-[1fr_auto_auto_auto] items-end">
           <label className="relative block">
@@ -127,8 +127,8 @@ export default function Meals({ demo = false }: { demo?: boolean }) {
           </div>
         </div>
 
-        <div className="mt-6 grid md:grid-cols-[1fr_1.05fr] gap-6 items-start">
-          <section aria-label="Meal list" className={`${view === "map" ? "hidden md:block" : ""}`}>
+        <div className={`mt-6 grid gap-6 items-start ${planner ? "md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]" : "md:grid-cols-[1fr_1.05fr]"}`}>
+          <section aria-label="Meal list" className={`${view === "map" ? "hidden md:block" : ""} ${planner ? "rounded-3xl border-2 border-[#29241f] bg-[#fffdf8] p-4" : ""}`}>
             <p className="text-sm text-muted-foreground mb-3" aria-live="polite" data-testid="text-result-count">
               {meals.isSuccess && `${filtered.length} of ${list.length} listing${list.length === 1 ? "" : "s"}`}
             </p>
@@ -141,13 +141,14 @@ export default function Meals({ demo = false }: { demo?: boolean }) {
                 body={list.length ? "Try a different area or lower the portion filter." : "Providers have not published any Iftar yet. Check back closer to Maghrib."}
                 action={list.length ? <button className={btnGhost} onClick={() => { setQ(""); setArea("all"); setMinQty(1); }} data-testid="button-clear-filters">Clear filters</button> : undefined} />
             ) : (
-              <ul className="grid gap-3">
+              <ul className={`grid gap-3 ${planner ? "sm:grid-cols-2 lg:grid-cols-3" : ""}`}>
                 {filtered.map(({ m, km }, i) => {
                   const rel = relativeDeadline(m.deadline);
                   const sold = m.available <= 0;
                   return (
                     <li key={m.id} className="rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
                       <article onMouseEnter={() => setSelected(m.id)} data-testid={`card-meal-${m.id}`}
+                        style={planner ? {backgroundColor: ["#FFE9E2", "#E9F1E0", "#FBF0D8", "#F1E7F7", "#E3EEF9"][i % 5]} : undefined}
                         className={`rounded-2xl bg-card border p-5 transition-all ${selected === m.id ? "border-accent shadow-[0_12px_30px_-18px_hsl(40_62%_40%/0.6)]" : "border-border"}`}>
                         <div className="flex items-start justify-between gap-3">
                           <div>
@@ -179,7 +180,8 @@ export default function Meals({ demo = false }: { demo?: boolean }) {
               </ul>
             )}
           </section>
-          <section aria-label="Map" className={`md:sticky md:top-24 ${view === "list" ? "hidden md:block" : ""}`}>
+          <section aria-label="Map" className={`md:sticky md:top-24 ${view === "list" && !planner ? "hidden md:block" : ""}`}>
+            {planner && <aside className="mb-5 rounded-3xl bg-[#29241f] p-5 text-white shadow-[4px_5px_0_#e8b53f]"><h2 className="font-display text-2xl">Your pickup</h2><p className="my-3 text-sm text-white/80">After reserving, find your six-digit code and collection deadline in My reservations.</p><Link href="/reservations" className="block rounded-xl bg-[#ff7859] px-3 py-2 text-center font-semibold text-[#29241f]">My reservations</Link><Link href="/demo/meals" className="mt-4 block text-sm underline">Try fictional demo meals</Link></aside>}
             <MealMap points={points} selectedId={selected} onSelect={setSelected} user={user} className="h-[60vh] md:h-[560px]" />
             <p className="text-xs text-muted-foreground mt-2">{points.length} pinned. Listings without coordinates appear only in the list.</p>
           </section>
