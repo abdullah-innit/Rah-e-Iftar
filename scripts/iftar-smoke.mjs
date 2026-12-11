@@ -141,7 +141,20 @@ try {
   assert.equal(expect(await winner("/demo/reservations"), 200)[0].status, "COLLECTED");
   assert.equal(await availability(), 0);
   assert.deepEqual(expect(await a("/impact"), 200), impactBefore);
-  console.log("Passed: draft and publish, live authorization, demo isolation from discovery and impact, last-meal race, browser isolation, idempotent cancellation, expiry, provider/point scope, verification, and concurrent pickup.");
+
+  const duplicateFixture = { ...fixture, title: otherListing.title, quantity: 2, published: true };
+  expect(await a(`${path}/listings/${otherListing.id}`, "PUT", duplicateFixture), 200);
+  const duplicateInput = { listingId: otherListing.id };
+  const duplicateRace = await Promise.all([
+    a("/demo/reservations", "POST", duplicateInput),
+    a("/demo/reservations", "POST", duplicateInput),
+  ]);
+  assert.deepEqual(duplicateRace.map((result) => result.status).sort(), [201, 409]);
+  assert.match(duplicateRace.find((result) => result.status === 409).payload.error, /already have a reservation/i);
+  assert.equal(expect(await a("/demo/reservations"), 200).filter((r) => r.listingId === otherListing.id).length, 1);
+  assert.equal(expect(await a("/demo/listings"), 200).find((m) => m.id === otherListing.id).available, 1);
+  expect(await b("/demo/reservations", "POST", duplicateInput), 201);
+  console.log("Passed: draft and publish, live authorization, demo isolation from discovery and impact, last-meal race, browser isolation, duplicate reservation with stock remaining, idempotent cancellation, expiry, invalid codes, provider/point scope, and concurrent pickup.");
 
   if (args.includes("--browser")) {
     const { checkPickupInBrowser } = await import("./iftar-browser-smoke.mjs");
